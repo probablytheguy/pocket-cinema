@@ -32,7 +32,7 @@ The `installed` entries in [manifest.json](manifest.json) record the reference m
 | Disarmed | `nodis.wav` | SF3 · `!L1` · `!1x` | No disassemble! | `pcdisa.wav` |
 | Telemetry lost | `SYSTEM/telemko.wav` | EdgeTX system | Need input! | `SYSTEM/telemko.wav` |
 | Telemetry recovered | `SYSTEM/telemok.wav` | EdgeTX system | Number Five is alive! | `SYSTEM/telemok.wav` |
-| Turtle mode | `terrain.wav` | SF1 · `SC2` · `!1x` | Telemetry lost. Houston, we have a problem. | `pcturt.wav` |
+| Turtle mode | `terrain.wav` | SF1 · `SC2` · `!1x` | TERRAIN! TERRAIN! PULL UP! | `pcturt.wav` |
 
 SA drives CH5. L1 activates after CH5 stays above +40% for 0.2 seconds. `!L1` is the inverse. All three tracks play once per activation and stay silent at startup. SC2 is SC down.
 

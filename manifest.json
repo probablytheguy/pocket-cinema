@@ -182,9 +182,9 @@
       "max_seconds": 8,
       "warning": false,
       "reference": {
-        "speaker": "EdgeTX voice and movie dialogue",
-        "quote": "Telemetry lost. Houston, we have a problem.",
-        "source": "EdgeTX telemetry warning followed by the Houston clip"
+        "speaker": "Helicopter ground-proximity warning system",
+        "quote": "TERRAIN! TERRAIN! PULL UP!",
+        "source": "Generic aviation GPWS-style callout (record or synthesize your own)"
       },
       "installed": {
         "target": "terrain.wav",
