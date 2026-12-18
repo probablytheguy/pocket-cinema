@@ -151,7 +151,7 @@ python3 -m unittest discover -s tests -v   # runs against a temporary mock SD ca
 python3 tools/make_examples.py             # regenerate examples (deterministic)
 ```
 
-Run the tests before submitting changes.
+CI runs the tests on every push.
 
 ## Licence
 
