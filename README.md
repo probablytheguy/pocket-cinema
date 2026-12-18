@@ -13,7 +13,7 @@ one command.
 
 ## Sound inventory
 
-The `installed` entries in [manifest.json](manifest.json) record the HUM-DQOME files, durations, SHA-256 checksums and triggers. The installer keeps separate default track names to avoid overwriting existing tracks.
+The `installed` entries in [manifest.json](manifest.json) record the reference model's files, durations, SHA-256 checksums and triggers. The installer keeps separate default track names to avoid overwriting existing tracks.
 
 | Slot | Installed file | Trigger | Line | Installer file |
 |---|---|---|---|---|

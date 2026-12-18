@@ -90,7 +90,7 @@
       "kind": "track",
       "target": "pcarm.wav",
       "track": "pcarm",
-      "trigger": "HUM-DQOME SF2 plays shop on L1 (!1x).",
+      "trigger": "Reference model SF2 plays shop on L1 (!1x).",
       "max_seconds": 4,
       "warning": false,
       "reference": {
@@ -115,7 +115,7 @@
       "kind": "track",
       "target": "pcdisa.wav",
       "track": "pcdisa",
-      "trigger": "HUM-DQOME SF3 plays nodis on !L1 (!1x).",
+      "trigger": "Reference model SF3 plays nodis on !L1 (!1x).",
       "max_seconds": 4,
       "warning": false,
       "reference": {
@@ -178,7 +178,7 @@
       "kind": "track",
       "target": "pcturt.wav",
       "track": "pcturt",
-      "trigger": "HUM-DQOME SF1 plays terrain on SC2 (!1x).",
+      "trigger": "Reference model SF1 plays terrain on SC2 (!1x).",
       "max_seconds": 8,
       "warning": false,
       "reference": {
@@ -199,7 +199,7 @@
     }
   ],
   "installed_profile": {
-    "model": "HUM-DQOME",
+    "model": "reference model",
     "sound_root": "SOUNDS/en",
     "logical_switches": {
       "L1": "SA drives CH5. L1 becomes active when CH5 exceeds +40% for 0.2 seconds."
