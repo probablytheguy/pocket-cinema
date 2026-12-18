@@ -12,8 +12,7 @@ one command.
 > of original synthesized example sounds (CC0) so everything works out of the box.
 
 It also includes the **Flight Deck**, a retro pixel-art Lua telemetry screen for the
-Pocket's 128×64 display that animates the same moments: a "HELLO, CUTIE PIE."
-greeting when it first opens, robot eyes when disarmed,
+Pocket's 128×64 display that animates the same moments: robot eyes when disarmed,
 a radar sweep when armed, an upside-down quad in turtle mode, and a broken signal
 when telemetry drops.
 

@@ -85,15 +85,10 @@ setmetatable(env, { __index = function(_, k) error("script used non-whitelisted 
 local chunk = assert(loadfile(SCRIPT, "t", env))
 local script
 
-local function load(keepIntro)
+local function load()
   resetRadio()
   script = chunk()
   script.init()
-  if not keepIntro then
-    -- show the screen once (starts the 3 s greeting), then let it expire
-    R.lcdAllowed = true; script.run(0); R.lcdAllowed = false
-    R.time = R.time + 310
-  end
 end
 
 local function frame()
@@ -109,8 +104,8 @@ local function bg(n)
 end
 
 local passed, failed = 0, 0
-local function test(name, fn, keepIntro)
-  local ok, err = pcall(function() load(keepIntro); fn() end)
+local function test(name, fn)
+  local ok, err = pcall(function() load(); fn() end)
   if ok then passed = passed + 1; print("ok   " .. name)
   else failed = failed + 1; print("FAIL " .. name .. ": " .. tostring(err)) end
 end
@@ -249,43 +244,6 @@ test("long run: all states, no errors", function()
     frame()
   end
 end)
-
-test("greeting shows on first display, then disarmed after 3 s", function()
-  has(frame(), "HELLO, CUTIE PIE.")
-  for _ = 1, 28 do frame() end
-  has(frame(), "HELLO, CUTIE PIE.")
-  frame()
-  has(frame(), "NO DISASSEMBLE!")
-end, true)
-
-test("greeting starts when the screen is first shown, not at power-on", function()
-  bg(100)  -- 1 s in the background (screen not visible)
-  has(frame(), "HELLO, CUTIE PIE.")
-end, true)
-
-test("greeting never covers turtle, lost or armed", function()
-  R.values.ch7 = 1024
-  has(frame(), "PULL UP!")
-  R.values.ch7 = -1024
-  R.values.ls1 = 1024
-  has(frame(), "FLIGHT ACTIVE")
-end, true)
-
-test("greeting keeps live data in header and footer", function()
-  connect(99, 16.6)
-  local s = frame()
-  has(s, "HELLO, CUTIE PIE.")
-  has(s, "BAT 16.6V")
-  has(s, "TX 7.9V")
-end, true)
-
-test("greeting appears only once per power-on", function()
-  frame()
-  R.time = R.time + 400
-  has(frame(), "NO DISASSEMBLE!")
-  R.time = R.time + 100000
-  hasnt(frame(), "HELLO")
-end, true)
 
 print(string.format("\n%d passed, %d failed", passed, failed))
 os.exit(failed == 0 and 0 or 1)

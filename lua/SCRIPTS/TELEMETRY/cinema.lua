@@ -12,15 +12,13 @@ local TURTLE_CHANNEL = "ch7"   -- CH7 output, driven by SC
 local TURTLE_SWITCH  = "sc"    -- SC position (down = +1024)
 local TURTLE_ON      = 512     -- above +50% counts as turtle mode
 local RECOVERED_TIME = 300     -- 10ms ticks the "alive" banner stays up (3 s)
-local INTRO_TIME     = 300     -- greeting card on first display after power-on (3 s)
 local SENSOR_RESCAN  = 300     -- re-look for missing sensors every 3 s
 local BATT_SENSORS   = { "RxBt", "VFAS", "A1", "Batt" }
 local LQ_SENSORS     = { "RQly" }
 
 -- ---- state ---------------------------------------------------------------
-local S_DISARMED, S_ARMED, S_TURTLE, S_LOST, S_RECOVERED, S_INTRO = 1, 2, 3, 4, 5, 6
-local CAPTIONS = { "NO DISASSEMBLE!", "FLIGHT ACTIVE", "PULL UP!", "NEED INPUT!", "NUMBER FIVE IS ALIVE!",
-                   "HELLO, CUTIE PIE." }
+local S_DISARMED, S_ARMED, S_TURTLE, S_LOST, S_RECOVERED = 1, 2, 3, 4, 5
+local CAPTIONS = { "NO DISASSEMBLE!", "FLIGHT ACTIVE", "PULL UP!", "NEED INPUT!", "NUMBER FIVE IS ALIVE!" }
 
 local modelName = "MODEL"
 local battId, battName, lqId
@@ -28,7 +26,6 @@ local lastScan = -10000
 local seenTelemetry = false
 local wasStreaming = false
 local recoveredUntil = 0
-local introStart          -- set on the first visible frame
 local widths = {}
 
 -- precomputed geometry
@@ -104,8 +101,6 @@ local function currentState(now, live)
   if seenTelemetry and not live then return S_LOST end
   if getValue(TURTLE_CHANNEL) > TURTLE_ON or getValue(TURTLE_SWITCH) > TURTLE_ON then return S_TURTLE end
   if getValue(ARM_SOURCE) > 0 then return S_ARMED end
-  -- the greeting only ever replaces the disarmed scene, never a warning state
-  if now - introStart < INTRO_TIME then return S_INTRO end
   return S_DISARMED
 end
 
@@ -232,43 +227,7 @@ local function sceneRecovered(f, now)
   bars(46, 40, n, false, f)
 end
 
--- greeting: an original waving pixel hand with floating hearts
-local WAVE = { 0, 1, 2, 1, 0, -1, -2, -1 }
-local FINGERS = { { 0, 9 }, { 4, 11 }, { 8, 11 }, { 12, 9 } } -- {x offset, height}
-
-local function heart(x, y)
-  lcd.drawLine(x, y, x + 1, y, SOLID, FORCE); lcd.drawLine(x + 3, y, x + 4, y, SOLID, FORCE)
-  lcd.drawLine(x - 1, y + 1, x + 5, y + 1, SOLID, FORCE)
-  lcd.drawLine(x, y + 2, x + 4, y + 2, SOLID, FORCE)
-  lcd.drawLine(x + 1, y + 3, x + 3, y + 3, SOLID, FORCE)
-  lcd.drawPoint(x + 2, y + 4)
-end
-
-local function sceneIntro(f)
-  local dx = WAVE[f % 8 + 1]
-  local px, py = 57 + dx, 25
-  for i = 1, #FINGERS do
-    local fx, h = px + FINGERS[i][1], FINGERS[i][2]
-    lcd.drawFilledRectangle(fx, py - h + 1, 3, h)
-  end
-  lcd.drawFilledRectangle(px - 1, py, 17, 10)                  -- palm
-  lcd.drawLine(px - 1, py + 3, px - 6, py - 2, SOLID, FORCE)    -- thumb
-  lcd.drawLine(px - 1, py + 4, px - 6, py - 1, SOLID, FORCE)
-  lcd.drawFilledRectangle(px + 3, py + 10, 9, 5)                -- wrist
-  for i = 1, 3 do lcd.drawPoint(px + 1 + i * 3, py + 3, ERASE) end -- knuckle creases
-  -- motion lines on the side the hand is moving towards
-  if dx > 0 or (dx == 0 and f % 8 == 0) then
-    lcd.drawLine(px + 19, py - 8, px + 21, py - 4, SOLID, FORCE)
-    lcd.drawLine(px + 22, py - 6, px + 24, py - 2, SOLID, FORCE)
-  else
-    lcd.drawLine(px - 8, py - 8, px - 10, py - 4, SOLID, FORCE)
-    lcd.drawLine(px - 11, py - 6, px - 13, py - 2, SOLID, FORCE)
-  end
-  heart(88, 38 - (f * 2) % 28)
-  heart(34, 38 - (f * 2 + 14) % 28)
-end
-
-local SCENES = { sceneDisarmed, sceneArmed, sceneTurtle, sceneLost, sceneRecovered, sceneIntro }
+local SCENES = { sceneDisarmed, sceneArmed, sceneTurtle, sceneLost, sceneRecovered }
 
 -- ---- data panels ---------------------------------------------------------
 local function drawHeader()
@@ -317,7 +276,6 @@ end
 
 local function run(event)
   local now, live = update()
-  if not introStart then introStart = now end
   local state = currentState(now, live)
   if not widths[1] then measureCaptions() end
   lcd.clear()

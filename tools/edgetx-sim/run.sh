@@ -38,5 +38,5 @@ fi
 cmake --build "$build/native" --target gtests-radio --parallel "$jobs" >/dev/null
 
 rm -rf "$out" && mkdir -p "$out"
-CINEMA_OUT="$out" "$build/native/gtests-radio" --gtest_filter='Cinema.*:CinemaIntro.*'
+CINEMA_OUT="$out" "$build/native/gtests-radio" --gtest_filter='Cinema.*'
 echo "Frames written to $out"
