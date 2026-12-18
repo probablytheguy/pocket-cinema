@@ -9,11 +9,11 @@ sound pack: the screen shows what the radio is saying.
 Each preview below is the real LCD buffer, captured from EdgeTX 2.12.6 running
 the script (see [Testing](#testing)).
 
-| Disarmed | Armed | Turtle mode |
+| Greeting | Disarmed | Armed |
 |---|---|---|
-| ![disarmed](previews/disarmed.gif) | ![armed](previews/armed.gif) | ![turtle](previews/turtle.gif) |
-| **Telemetry lost** | **Telemetry recovered** | **No telemetry yet** |
-| ![lost](previews/telemetry-lost.gif) | ![recovered](previews/telemetry-recovered.gif) | ![no telemetry](previews/no-telemetry-yet.png) |
+| ![greeting](previews/greeting.gif) | ![disarmed](previews/disarmed.gif) | ![armed](previews/armed.gif) |
+| **Turtle mode** | **Telemetry lost** | **Telemetry recovered** |
+| ![turtle](previews/turtle.gif) | ![lost](previews/telemetry-lost.gif) | ![recovered](previews/telemetry-recovered.gif) |
 
 ## Screen states
 
@@ -25,7 +25,14 @@ Highest priority first:
 | Telemetry lost | telemetry was received, then stopped | collapsing, cracked signal bars and an X-ed antenna | NEED INPUT! (flashing) |
 | Turtle mode | CH7 **or** SC above +50 % (SC down) | inverted quad with spinning props | PULL UP! (flashing) |
 | Armed | logical switch **L1** is on | radar sweep with blips and scrolling ladders | FLIGHT ACTIVE |
+| Greeting | first 3 s the screen is shown after power-on / model load, only in place of *Disarmed* | waving pixel hand and floating hearts | HELLO, CUTIE PIE. |
 | Disarmed | otherwise | robot eyes that look around and blink | NO DISASSEMBLE! |
+
+The greeting never hides a warning state: if you're armed, in turtle mode or have
+lost telemetry, that screen shows instead. It's an intro card inside this script,
+**not** the radio's power-on splash. The Pocket's splash and power-off screens are
+built into the firmware, and changing them would mean flashing a custom firmware.
+The startup and shutdown *sounds* come from the sound pack.
 
 "Telemetry lost" only appears after telemetry has been seen at least once. Before
 the first packet (for example, radio on and quad unplugged) you get the disarmed
@@ -88,9 +95,9 @@ This:
 To copy it by hand instead, put `lua/SCRIPTS/TELEMETRY/cinema.lua` at
 `/SCRIPTS/TELEMETRY/cinema.lua` on the card. Back up the card's `MODELS/` folder first.
 
-### 2. Assign the screen (on the radio, by you)
+### 2. Assign the screen
 
-This is the only model change, and the tool never makes it for you:
+This is the only model change. `install-script` never makes it. Do it on the radio:
 
 1. Press **MDL** and page to **DISPLAY**.
 2. Set **Screen 1** to **Script** and choose **cinema**.

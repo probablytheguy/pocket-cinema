@@ -125,7 +125,13 @@ class Cinema : public EdgeTxTest
     luaInit();
     ASSERT_TRUE(luaDo("cinema = loadScript('/SCRIPTS/TELEMETRY/cinema.lua')()"));
     ASSERT_TRUE(luaDo("cinema.init()"));
+    if (skipIntro) {
+      frame();             // first visible frame starts the 3 s greeting
+      g_tmr10ms += 310;    // let it expire so tests start on the live scene
+    }
   }
+
+  bool skipIntro = true;
 
   void setArmed(bool armed) { ex_chans[4] = armed ? 1024 : -1024; }
   void setTurtle(bool on) { ex_chans[6] = on ? 1024 : -1024; }
@@ -165,6 +171,29 @@ class Cinema : public EdgeTxTest
     }
   }
 };
+
+class CinemaIntro : public Cinema
+{
+ protected:
+  void SetUp() override { skipIntro = false; Cinema::SetUp(); }
+};
+
+TEST_F(CinemaIntro, GreetingOnFirstDisplay)
+{
+  setArmed(false);
+  setTurtle(false);
+  telemetry(true, 100, 166);
+  clip("intro", 30);
+  EXPECT_GT(litPixels(9, 44), 60);  // hand drawn
+}
+
+TEST_F(CinemaIntro, GreetingNeverCoversTurtle)
+{
+  setTurtle(true);
+  frame();
+  // flashing caption is INVERS on most frames: the caption band must be mostly dark
+  EXPECT_GT(litPixels(45, 53), 150);
+}
 
 TEST_F(Cinema, Disarmed_NoTelemetryYet)
 {

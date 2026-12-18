@@ -20,6 +20,7 @@ ON = (24, 34, 28)         # lit pixel
 BEZEL = (40, 44, 48)
 
 SEQUENCES = {
+    "greeting": ("intro", 0, 29),
     # name: (frame prefix, first, last)
     "disarmed": ("disarmed", 0, 47),
     "armed": ("armed", 0, 23),
@@ -28,6 +29,7 @@ SEQUENCES = {
     "telemetry-recovered": ("recovered", 0, 27),
 }
 STILLS = {
+    "greeting": "intro_03",
     "disarmed": "disarmed_08",
     "armed": "armed_04",
     "turtle": "turtle_01",
@@ -63,11 +65,13 @@ def main():
         imgs = [lcd(frames / f"{prefix}_{i:02d}.pgm").quantize(colors=4) for i in range(a, b + 1)]
         imgs[0].save(out / f"{name}.gif", save_all=True, append_images=imgs[1:], duration=100, loop=0, optimize=True)
     # overview sheet
-    order = ["disarmed", "armed", "turtle", "telemetry-lost", "telemetry-recovered", "missing-battery-sensor"]
+    order = ["greeting", "disarmed", "armed", "turtle", "telemetry-lost", "telemetry-recovered",
+             "missing-battery-sensor", "no-telemetry-yet"]
     tiles = [Image.open(out / f"{n}.png") for n in order]
     tw, th = tiles[0].size
     label_h, gap = 28, 16
-    sheet = Image.new("RGB", (2 * tw + 3 * gap, 3 * (th + label_h) + 4 * gap), (250, 250, 248))
+    rows = (len(order) + 1) // 2
+    sheet = Image.new("RGB", (2 * tw + 3 * gap, rows * (th + label_h) + (rows + 1) * gap), (250, 250, 248))
     d = ImageDraw.Draw(sheet)
     try:
         font = ImageFont.truetype("DejaVuSans.ttf", 16)
