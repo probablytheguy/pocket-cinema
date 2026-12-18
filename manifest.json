@@ -19,7 +19,12 @@
       "reference": {
         "speaker": "Arnold Schwarzenegger",
         "quote": "Hello, cutie pie.",
-        "source": "Arnold Schwarzenegger film line (supply your own clip)"
+        "source": "Arnold Schwarzenegger soundboard"
+      },
+      "installed": {
+        "target": "SYSTEM/hello.wav",
+        "seconds": 1.52925,
+        "sha256": "abbb88b1df04c69cbd910c05f37f080fecc8626a429a813da8375e8bd36f0447"
       }
     },
     {
@@ -34,6 +39,11 @@
         "speaker": "The Terminator (T-800)",
         "quote": "Hasta la vista, baby.",
         "source": "Terminator 2: Judgment Day (1991)"
+      },
+      "installed": {
+        "target": "SYSTEM/bye.wav",
+        "seconds": 2.50469,
+        "sha256": "7d0f095e075acc0989ceaa566672d955e4bbf7177b3a137340b6193bb6075189"
       }
     },
     {
@@ -46,8 +56,13 @@
       "warning": true,
       "reference": {
         "speaker": "Dr. Emmett \"Doc\" Brown",
-        "quote": "(any short Doc Brown exclamation)",
-        "source": "Back to the Future (1985)"
+        "quote": "Marty, you're not thinking fourth-dimensionally!",
+        "source": "Back to the Future Part III (1990)"
+      },
+      "installed": {
+        "target": "SYSTEM/thralert.wav",
+        "seconds": 3.105,
+        "sha256": "68698022028ca7d2f5354bdb86010959fc152a9aeb5f142e591107e7108a5c23"
       }
     },
     {
@@ -62,6 +77,11 @@
         "speaker": "Regina George",
         "quote": "Boo, you whore.",
         "source": "Mean Girls (2004)"
+      },
+      "installed": {
+        "target": "SYSTEM/swalert.wav",
+        "seconds": 1.37,
+        "sha256": "db14e8164b2d706fbe4164f3c39b0c4edfe6ed161227d7a3af26fa8c7cd3f720"
       }
     },
     {
@@ -70,13 +90,23 @@
       "kind": "track",
       "target": "pcarm.wav",
       "track": "pcarm",
-      "trigger": "Model Special Function: Play Track 'pcarm' on the arm logical switch, repeat '!1x'.",
+      "trigger": "HUM-DQOME SF2 plays shop on L1 (!1x).",
       "max_seconds": 4,
       "warning": false,
       "reference": {
         "speaker": "Regina George",
-        "quote": "Get in, loser.",
+        "quote": "Get in, loser. We're going shopping.",
         "source": "Mean Girls (2004)"
+      },
+      "installed": {
+        "target": "shop.wav",
+        "special_function": "SF2",
+        "switch": "L1",
+        "function": "PLAY_TRACK",
+        "track": "shop",
+        "repeat": "!1x",
+        "seconds": 2.757,
+        "sha256": "44b5631d25667f6ec9afb67350cb9c885b6076a579b57d27b90572c6a7c82eb7"
       }
     },
     {
@@ -85,13 +115,23 @@
       "kind": "track",
       "target": "pcdisa.wav",
       "track": "pcdisa",
-      "trigger": "Model Special Function: Play Track 'pcdisa' on the inverted arm logical switch (!L1), repeat '!1x'.",
+      "trigger": "HUM-DQOME SF3 plays nodis on !L1 (!1x).",
       "max_seconds": 4,
       "warning": false,
       "reference": {
         "speaker": "Johnny 5",
         "quote": "No disassemble!",
         "source": "Short Circuit (1986)"
+      },
+      "installed": {
+        "target": "nodis.wav",
+        "special_function": "SF3",
+        "switch": "!L1",
+        "function": "PLAY_TRACK",
+        "track": "nodis",
+        "repeat": "!1x",
+        "seconds": 1.599,
+        "sha256": "9386c710b99a275b16ae32686264ade936cdb987d964d508df5cf16b16c1cf42"
       }
     },
     {
@@ -106,6 +146,11 @@
         "speaker": "Johnny 5",
         "quote": "Need input!",
         "source": "Short Circuit (1986)"
+      },
+      "installed": {
+        "target": "SYSTEM/telemko.wav",
+        "seconds": 1.439,
+        "sha256": "3169c38367316b97c2bdfbf40e906d20e4b55bac25ea3777d8a64890a7a2c704"
       }
     },
     {
@@ -114,12 +159,17 @@
       "kind": "system",
       "target": "SYSTEM/telemok.wav",
       "trigger": "Played by EdgeTX when telemetry from the receiver comes back.",
-      "max_seconds": 4,
+      "max_seconds": 6,
       "warning": false,
       "reference": {
         "speaker": "Johnny 5",
-        "quote": "Johnny Five is alive!",
-        "source": "Short Circuit film series (1986/1988)"
+        "quote": "Number Five is alive!",
+        "source": "Short Circuit (1986)"
+      },
+      "installed": {
+        "target": "SYSTEM/telemok.wav",
+        "seconds": 5.17,
+        "sha256": "0e0c2b6ad5c11cea0b0cd6d8a9b97d313bc778f4ccec08119ad4c977cf1bec79"
       }
     },
     {
@@ -128,14 +178,32 @@
       "kind": "track",
       "target": "pcturt.wav",
       "track": "pcturt",
-      "trigger": "Model Special Function: Play Track 'pcturt' on the turtle-mode switch position, repeat '!1x'.",
+      "trigger": "HUM-DQOME SF1 plays terrain on SC2 (!1x).",
       "max_seconds": 8,
       "warning": false,
       "reference": {
-        "speaker": "Helicopter ground-proximity warning system",
-        "quote": "Terrain, terrain. Pull up.",
-        "source": "Generic aviation GPWS-style callout (record or synthesize your own)"
+        "speaker": "EdgeTX voice and movie dialogue",
+        "quote": "Telemetry lost. Houston, we have a problem.",
+        "source": "EdgeTX telemetry warning followed by the Houston clip"
+      },
+      "installed": {
+        "target": "terrain.wav",
+        "special_function": "SF1",
+        "switch": "SC2",
+        "function": "PLAY_TRACK",
+        "track": "terrain",
+        "repeat": "!1x",
+        "seconds": 4.94469,
+        "sha256": "42d53896958253af20da03248e54e1aed05aa9926345c7a4c9a9356db9bd8d1a"
       }
     }
-  ]
+  ],
+  "installed_profile": {
+    "model": "HUM-DQOME",
+    "sound_root": "SOUNDS/en",
+    "logical_switches": {
+      "L1": "SA drives CH5. L1 becomes active when CH5 exceeds +40% for 0.2 seconds."
+    },
+    "repeat": "!1x plays once per activation and suppresses playback at startup and model load."
+  }
 }

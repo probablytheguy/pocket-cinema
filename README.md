@@ -13,17 +13,21 @@ one command.
 
 ## Sound inventory
 
-| # | Slot | EdgeTX file | Line | Source |
+The `installed` entries in [manifest.json](manifest.json) record the HUM-DQOME files, durations, SHA-256 checksums and triggers. The installer keeps separate default track names to avoid overwriting existing tracks.
+
+| Slot | Installed file | Trigger | Line | Installer file |
 |---|---|---|---|---|
-| 1 | Startup | `SYSTEM/hello.wav` | "Hello, cutie pie." | Arnold Schwarzenegger |
-| 2 | Shutdown | `SYSTEM/bye.wav` | "Hasta la vista, baby." | *Terminator 2: Judgment Day* (1991) |
-| 3 | Throttle warning | `SYSTEM/thralert.wav` | A Doc Brown exclamation | *Back to the Future* (1985) |
-| 4 | Switch warning | `SYSTEM/swalert.wav` | "Boo, you whore." | *Mean Girls* (2004) |
-| 5 | Armed | `pcarm.wav` (track) | "Get in, loser." | *Mean Girls* (2004) |
-| 6 | Disarmed | `pcdisa.wav` (track) | "No disassemble!" | *Short Circuit* (1986), Johnny 5 |
-| 7 | Telemetry lost | `SYSTEM/telemko.wav` | "Need input!" | *Short Circuit* (1986), Johnny 5 |
-| 8 | Telemetry recovered | `SYSTEM/telemok.wav` | "Johnny Five is alive!" | *Short Circuit* films, Johnny 5 |
-| 9 | Turtle mode | `pcturt.wav` (track) | "Terrain, terrain. Pull up." | Helicopter GPWS-style terrain warning |
+| Startup | `SYSTEM/hello.wav` | EdgeTX system | Hello, cutie pie. | `SYSTEM/hello.wav` |
+| Shutdown | `SYSTEM/bye.wav` | EdgeTX system | Hasta la vista, baby. | `SYSTEM/bye.wav` |
+| Throttle warning | `SYSTEM/thralert.wav` | EdgeTX system | Marty, you're not thinking fourth-dimensionally! | `SYSTEM/thralert.wav` |
+| Switch warning | `SYSTEM/swalert.wav` | EdgeTX system | Boo, you whore. | `SYSTEM/swalert.wav` |
+| Armed | `shop.wav` | SF2 · `L1` · `!1x` | Get in, loser. We're going shopping. | `pcarm.wav` |
+| Disarmed | `nodis.wav` | SF3 · `!L1` · `!1x` | No disassemble! | `pcdisa.wav` |
+| Telemetry lost | `SYSTEM/telemko.wav` | EdgeTX system | Need input! | `SYSTEM/telemko.wav` |
+| Telemetry recovered | `SYSTEM/telemok.wav` | EdgeTX system | Number Five is alive! | `SYSTEM/telemok.wav` |
+| Turtle mode | `terrain.wav` | SF1 · `SC2` · `!1x` | Telemetry lost. Houston, we have a problem. | `pcturt.wav` |
+
+SA drives CH5. L1 activates after CH5 stays above +40% for 0.2 seconds. `!L1` is the inverse. All three tracks play once per activation and stay silent at startup. SC2 is SC down.
 
 All paths are relative to `SOUNDS/<lang>/` on the SD card (`en` by default).
 *System* sounds play automatically. *Tracks* need a Special Function in your
