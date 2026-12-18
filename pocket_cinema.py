@@ -8,14 +8,12 @@ Subcommands
   import    SLOT SRC          convert your own clip into my-sounds/<slot>.wav
   list                        show the sound slots and which clip each will use
   install                     interactive install onto an EdgeTX SD card
-  install-script              install the Flight Deck telemetry screen (cinema.lua)
   backups                     list install backups
   rollback  [ID|latest]       undo an install from its backup
   sf-guide                    print Special Function / logical switch setup
 
 Safety rules enforced in code:
-  * Only files under SOUNDS/<lang>/ ending in .wav, plus exactly
-    SCRIPTS/TELEMETRY/cinema.lua, are ever written.
+  * Only files under SOUNDS/<lang>/ ending in .wav are ever written.
   * MODELS/ and RADIO/ are never opened for writing. Model setup is documented
     and printed, never applied.
   * Every file that is replaced is backed up (and verified) before writing.
@@ -43,21 +41,6 @@ REPO_DIR = Path(__file__).resolve().parent
 MANIFEST_PATH = REPO_DIR / "manifest.json"
 EXAMPLES_DIR = REPO_DIR / "examples"
 MY_SOUNDS_DIR = REPO_DIR / "my-sounds"
-SCRIPT_SOURCE = REPO_DIR / "lua" / "SCRIPTS" / "TELEMETRY" / "cinema.lua"
-SCRIPT_TARGET = "SCRIPTS/TELEMETRY/cinema.lua"
-ALLOWED_SCRIPT_TARGETS = (SCRIPT_TARGET,)
-MAX_SCRIPT_BYTES = 48 * 1024
-
-# Lua APIs that can change model/radio state, outputs, audio, telemetry or files.
-# The Flight Deck must be strictly read-only, so any of these is refused.
-FORBIDDEN_LUA = (
-    "model.set", "model.insert", "model.delete", "model.reset", "model.swap",
-    "setTelemetryValue", "crossfireTelemetryPush", "sportTelemetryPush",
-    "ghostTelemetryPush", "accessTelemetryPush", "serialWrite", "setSerialBaudrate",
-    "setShmVar", "setStickySwitch", "setRTC", "setOutput", "setGlobalVar",
-    "playFile", "playTone", "playNumber", "playDuration", "playHaptic", "flushAudio",
-    "io.open", "io.write", "os.remove", "os.rename", "dofile", "loadScript",
-)
 
 SAMPLE_RATE = 16000
 BITS = 16
@@ -388,27 +371,6 @@ class Card:
             raise PCError(f"refusing to write protected path {rel_root}")
         return resolved
 
-    def script_path(self, rel: str) -> Path:
-        """Resolve one of the explicitly allowed script targets (nothing else)."""
-        if rel not in ALLOWED_SCRIPT_TARGETS:
-            raise PCError(f"refusing to write {rel}: not an allowed script target")
-        dest = self.root / rel
-        if dest.is_symlink() or dest.parent.is_symlink():
-            raise PCError(f"refusing to write through symlink {dest}")
-        if not dest.parent.is_dir():
-            raise PCError(f"{dest.parent} missing: is this a complete EdgeTX SD card?")
-        resolved = dest.resolve()
-        if resolved != self.root / rel:
-            raise PCError(f"refusing to write outside the card: {resolved}")
-        return resolved
-
-    def resolve_entry(self, rel_root: str) -> Path:
-        """Map a backup entry (path relative to the card root) to a checked path."""
-        if rel_root in ALLOWED_SCRIPT_TARGETS:
-            return self.script_path(rel_root)
-        prefix = Path("SOUNDS") / self.lang
-        return self.target_path(str(Path(rel_root).relative_to(prefix)))
-
 
 # --------------------------------------------------------------------------- #
 # Sources, backups, install, rollback
@@ -431,33 +393,6 @@ def pick_source(slot: dict, sounds_dir: Path, examples_dir: Path, examples_only:
     if ex.is_file():
         return ex, "example"
     return None, "missing"
-
-
-def validate_lua(path: Path) -> list[str]:
-    """Static checks for the Flight Deck script. Returns a list of problems."""
-    errors = []
-    try:
-        data = Path(path).read_bytes()
-    except OSError as e:
-        return [f"cannot read {path}: {e.strerror}"]
-    if len(data) > MAX_SCRIPT_BYTES:
-        errors.append(f"script too large ({len(data)} bytes > {MAX_SCRIPT_BYTES})")
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        return errors + ["script is not UTF-8 text"]
-    code = "\n".join(line.split("--", 1)[0] for line in text.splitlines())
-    for name in FORBIDDEN_LUA:
-        if name in code:
-            errors.append(f"uses write-capable API '{name}' (the Flight Deck must be read-only)")
-    if "run" not in code or not code.rstrip().endswith("}"):
-        errors.append("does not look like an EdgeTX telemetry script (no 'return { ... run = ... }')")
-    luac = shutil.which("luac")
-    if luac:
-        res = subprocess.run([luac, "-p", str(path)], capture_output=True, text=True)
-        if res.returncode != 0:
-            errors.append("Lua syntax error: " + res.stderr.strip())
-    return errors
 
 
 @dataclass
@@ -490,19 +425,6 @@ def build_plan(card: Card, slots: list[dict], sounds_dir: Path, examples_dir: Pa
         rel = str(dest.relative_to(card.root))
         plan.append(PlanItem(slot, src, origin, dest, rel, action))
     return plan, problems
-
-
-def build_script_plan(card: Card, source: Path = SCRIPT_SOURCE) -> list[PlanItem]:
-    problems = validate_lua(source)
-    if problems:
-        raise PCError("cinema.lua failed checks: " + "; ".join(problems))
-    dest = card.script_path(SCRIPT_TARGET)
-    if dest.exists():
-        action = "same" if _sha256(dest) == _sha256(source) else "replace"
-    else:
-        action = "add"
-    slot = {"id": "flight_deck", "label": "Flight Deck telemetry screen", "kind": "script"}
-    return [PlanItem(slot, Path(source), "repo", dest, SCRIPT_TARGET, action)]
 
 
 def install(card: Card, plan: list[PlanItem], backup_root: Path, log=print) -> Path | None:
@@ -591,7 +513,7 @@ def list_backups(backup_root: Path) -> list[tuple[Path, dict]]:
 def _restore_entries(card: Card, bdir: Path, entries: list[dict], force: bool, log=print) -> tuple[int, int]:
     restored = skipped = 0
     for entry in reversed(entries):
-        dest = card.resolve_entry(entry["path"])
+        dest = card.target_path(str(Path(entry["path"]).relative_to(Path("SOUNDS") / card.lang)))
         current = _sha256(dest) if dest.exists() else None
         if current != entry["installed_sha256"] and not force:
             if entry["existed"] and current == entry["original_sha256"]:
@@ -811,59 +733,6 @@ def cmd_install(args) -> int:
     return 0
 
 
-def snapshot_config(card: Card, dest: Path) -> list[str]:
-    """Copy MODELS/*.yml and RADIO/radio.yml off the card (read-only on the card).
-
-    This is a restore point for changes the user makes on the radio afterwards
-    (such as assigning the telemetry screen). It is never written back
-    automatically.
-    """
-    files = sorted((card.root / "MODELS").glob("*.yml")) + [card.root / "RADIO" / "radio.yml"]
-    saved, index = [], {}
-    for f in files:
-        if not f.is_file():
-            continue
-        rel = f.relative_to(card.root)
-        out = dest / rel
-        out.parent.mkdir(parents=True, exist_ok=True)
-        data = f.read_bytes()
-        out.write_bytes(data)
-        digest = hashlib.sha256(data).hexdigest()
-        if _sha256(out) != digest:
-            raise PCError(f"config snapshot verification failed for {rel}")
-        index[str(rel)] = digest
-        saved.append(str(rel))
-    (dest / "SHA256SUMS.json").write_text(json.dumps(index, indent=2) + "\n")
-    return saved
-
-
-def cmd_install_script(args) -> int:
-    card = _resolve_card(args)
-    plan = build_script_plan(card, Path(args.source))
-    item = plan[0]
-    print(f"EdgeTX card: {card.root}")
-    print("Only SCRIPTS/TELEMETRY/cinema.lua will be written. Models, radio settings,")
-    print("Special Functions and sounds are not touched.\n")
-    verb = {"add": "ADD", "replace": "REPLACE", "same": "same"}[item.action]
-    print(f"  {verb:<7} {item.rel}")
-    if item.action == "same":
-        print("\nAlready installed and identical. No changes made.")
-        return 0
-    if args.dry_run:
-        print("\nDry run: no changes made.")
-        return 0
-    if not args.yes and _ask("\nBack up and install? [y/N]: ", "n").lower() not in ("y", "yes"):
-        print("Cancelled. No changes made.")
-        return 0
-    bdir = install(card, plan, Path(args.backup_dir))
-    saved = snapshot_config(card, bdir / "config-snapshot")
-    print(f"Model/radio settings snapshot ({len(saved)} files, read-only copy): {bdir / 'config-snapshot'}")
-    print(f"\nDone. Undo with:  ./install.sh rollback --sd '{card.root}'   (backup id {bdir.name})")
-    print("\nNext, on the radio: MODEL > DISPLAY > Screen 1 > Script > cinema")
-    print("See docs/FLIGHT_DECK.md.")
-    return 0
-
-
 def cmd_rollback(args) -> int:
     card = _resolve_card(args)
     if not args.yes and _ask(f"Restore backup '{args.backup_id}' onto {card.root}? [y/N]: ", "n").lower() not in ("y", "yes"):
@@ -950,12 +819,6 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--examples-only", action="store_true", help="ignore my-sounds/ and use the bundled examples")
     sp.add_argument("--dry-run", action="store_true", help="show the plan without writing anything")
     sp.set_defaults(func=cmd_install)
-
-    sp = sub.add_parser("install-script", help="install the Flight Deck telemetry screen (cinema.lua)")
-    card_opts(sp)
-    sp.add_argument("--source", default=str(SCRIPT_SOURCE), help=argparse.SUPPRESS)
-    sp.add_argument("--dry-run", action="store_true", help="show the plan without writing anything")
-    sp.set_defaults(func=cmd_install_script)
 
     sp = sub.add_parser("rollback", help="restore files from an install backup")
     card_opts(sp)
