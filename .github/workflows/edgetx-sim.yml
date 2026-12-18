@@ -1,0 +1,35 @@
+name: edgetx-sim
+# Runs the Flight Deck script inside the EdgeTX 2.12.6 simulator core
+# (RadioMaster Pocket target), headless.
+on:
+  push:
+    paths: ["lua/**", "tools/edgetx-sim/**", ".github/workflows/edgetx-sim.yml"]
+  pull_request:
+    paths: ["lua/**", "tools/edgetx-sim/**", ".github/workflows/edgetx-sim.yml"]
+  workflow_dispatch:
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake g++ git
+          pip install jinja2 pillow lz4 libclang
+      - name: Cache EdgeTX build
+        uses: actions/cache@v4
+        with:
+          path: .edgetx
+          key: edgetx-v2.12.6-pocket-${{ runner.os }}-${{ hashFiles('tools/edgetx-sim/run.sh') }}
+      - name: Run Flight Deck in EdgeTX simulator
+        run: tools/edgetx-sim/run.sh .sim-out
+      - name: Render previews
+        run: python3 tools/make_previews.py .sim-out sim-previews
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flight-deck-previews
+          path: sim-previews

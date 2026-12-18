@@ -68,6 +68,8 @@ def make_mock_card(root: Path) -> Path:
                        ("telemko", 500), ("telemok", 550), ("lowbatt", 600)]:
         make_wav(root / "SOUNDS" / "en" / "SYSTEM" / f"{name}.wav", freq=freq)
     make_wav(root / "SOUNDS" / "en" / "armed.wav", freq=700)
+    (root / "SCRIPTS" / "TELEMETRY").mkdir(parents=True)
+    (root / "SCRIPTS" / "TELEMETRY" / "other.lua").write_text("return { run = function() end }\n")
     return root
 
 
@@ -166,7 +168,9 @@ class ManifestTests(unittest.TestCase):
                 pc.load_manifest(p)
 
 
-class CardInstallTests(unittest.TestCase):
+class CardFixture(unittest.TestCase):
+    """A temporary mock EdgeTX SD card; MODELS/ and RADIO/ must never change."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name)
@@ -177,6 +181,7 @@ class CardInstallTests(unittest.TestCase):
         self.card = pc.Card(self.card_root)
         self.manifest = pc.load_manifest()
         self.protected_before = {sub: tree_hashes(self.card_root, sub) for sub in ("MODELS", "RADIO")}
+        self.scripts_before = tree_hashes(self.card_root, "SCRIPTS")
         self.sounds_before = tree_hashes(self.card_root, "SOUNDS")
 
     def tearDown(self):
@@ -193,6 +198,15 @@ class CardInstallTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             return fn(*a, **k)
 
+    def run_cli(self, args, stdin=""):
+        env = dict(os.environ, XDG_STATE_HOME=str(Path(self.tmp.name) / "state"))
+        return subprocess.run(
+            [str(REPO / "install.sh"), *args],
+            input=stdin, capture_output=True, text=True, env=env, timeout=60,
+        )
+
+
+class CardInstallTests(CardFixture):
     def test_install_all_and_rollback(self):
         plan, problems = self.plan()
         self.assertEqual(problems, [])
@@ -308,13 +322,6 @@ class CardInstallTests(unittest.TestCase):
             pc._parse_selection("42", slots)
 
     # ---- end-to-end through the real CLI / interactive script ---------------
-    def run_cli(self, args, stdin=""):
-        env = dict(os.environ, XDG_STATE_HOME=str(Path(self.tmp.name) / "state"))
-        return subprocess.run(
-            [str(REPO / "install.sh"), *args],
-            input=stdin, capture_output=True, text=True, env=env, timeout=60,
-        )
-
     def test_interactive_install_and_rollback_cli(self):
         sd = str(self.card_root)
         r = self.run_cli(["install", "--sd", sd, "--sounds-dir", str(self.mine)], stdin="1,5\ny\n")
@@ -352,6 +359,78 @@ class CardInstallTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertIn("!1x", r.stdout)
         self.assertIn("pcdisa", r.stdout)
+
+
+class FlightDeckInstallTests(CardFixture):
+    """install-script: only SCRIPTS/TELEMETRY/cinema.lua may be written."""
+
+    def test_install_and_rollback_script(self):
+        plan = pc.build_script_plan(self.card)
+        self.assertEqual(plan[0].action, "add")
+        self.quiet(pc.install, self.card, plan, self.backups)
+        dest = self.card_root / "SCRIPTS/TELEMETRY/cinema.lua"
+        self.assertEqual(dest.read_bytes(), pc.SCRIPT_SOURCE.read_bytes())
+        self.assertEqual(tree_hashes(self.card_root, "SOUNDS"), self.sounds_before)
+        self.assertEqual(pc.build_script_plan(self.card)[0].action, "same")
+        self.quiet(pc.rollback, self.card, self.backups)
+        self.assertFalse(dest.exists())
+        self.assertEqual(tree_hashes(self.card_root, "SCRIPTS"), self.scripts_before)
+
+    def test_replace_existing_script_is_backed_up(self):
+        dest = self.card_root / "SCRIPTS/TELEMETRY/cinema.lua"
+        dest.write_text("-- an older version\nreturn { run = function() end }\n")
+        before = tree_hashes(self.card_root, "SCRIPTS")
+        plan = pc.build_script_plan(self.card)
+        self.assertEqual(plan[0].action, "replace")
+        bdir = self.quiet(pc.install, self.card, plan, self.backups)
+        self.assertTrue((bdir / "files/SCRIPTS/TELEMETRY/cinema.lua").exists())
+        self.quiet(pc.rollback, self.card, self.backups)
+        self.assertEqual(tree_hashes(self.card_root, "SCRIPTS"), before)
+
+    def test_write_capable_script_refused(self):
+        bad = Path(self.tmp.name) / "bad.lua"
+        bad.write_text(pc.SCRIPT_SOURCE.read_text().replace(
+            "local function background()", "local function background()\n  model.setTimer(0, {value=0})"))
+        with self.assertRaises(pc.PCError):
+            pc.build_script_plan(self.card, bad)
+        for api in ("playFile('x')", "setTelemetryValue(1)", "io.open('/x','w')"):
+            bad.write_text(f"local x = {api}\nreturn {{ run = function() end }}\n")
+            self.assertTrue(pc.validate_lua(bad), api)
+
+    def test_comments_do_not_trigger_forbidden_api(self):
+        self.assertEqual(pc.validate_lua(pc.SCRIPT_SOURCE), [])
+
+    def test_only_cinema_lua_allowed(self):
+        for rel in ("SCRIPTS/TELEMETRY/other.lua", "MODELS/model00.yml", "RADIO/radio.yml",
+                    "SCRIPTS/FUNCTIONS/cinema.lua", "SCRIPTS/TELEMETRY/../../MODELS/x.lua"):
+            with self.assertRaises(pc.PCError, msg=rel):
+                self.card.script_path(rel)
+
+    def test_cli_install_script_dry_run_and_install(self):
+        sd = str(self.card_root)
+        r = self.run_cli(["install-script", "--sd", sd, "--dry-run"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(tree_hashes(self.card_root, "SCRIPTS"), self.scripts_before)
+        r = self.run_cli(["install-script", "--sd", sd], stdin="y\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("MODEL > DISPLAY", r.stdout)
+        snaps = list((Path(self.tmp.name) / "state").rglob("config-snapshot/MODELS/model00.yml"))
+        self.assertEqual(len(snaps), 1)
+        self.assertEqual(snaps[0].read_bytes(), (self.card_root / "MODELS/model00.yml").read_bytes())
+        self.assertTrue((self.card_root / "SCRIPTS/TELEMETRY/cinema.lua").exists())
+        self.assertEqual((self.card_root / "SCRIPTS/TELEMETRY/other.lua").read_text(),
+                         "return { run = function() end }\n")
+        r = self.run_cli(["rollback", "--sd", sd, "--yes"])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(tree_hashes(self.card_root, "SCRIPTS"), self.scripts_before)
+
+
+@unittest.skipUnless(shutil.which("lua") or shutil.which("lua5.3") or shutil.which("lua5.4"), "lua not installed")
+class FlightDeckLuaTests(unittest.TestCase):
+    def test_lua_logic_suite(self):
+        lua = shutil.which("lua5.3") or shutil.which("lua") or shutil.which("lua5.4")
+        r = subprocess.run([lua, "tests/lua/test_cinema.lua"], cwd=REPO, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg not installed")

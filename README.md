@@ -11,6 +11,13 @@ one command.
 > that lists which line goes where, tools to import **your own** clips, and a set
 > of original synthesized example sounds (CC0) so everything works out of the box.
 
+It also includes the **Flight Deck**, a retro pixel-art Lua telemetry screen for the
+Pocket's 128×64 display that animates the same moments: robot eyes when disarmed,
+a radar sweep when armed, an upside-down quad in turtle mode, and a broken signal
+when telemetry drops.
+
+![Flight Deck](docs/previews/overview.png)
+
 ## Sound inventory
 
 The `installed` entries in [manifest.json](manifest.json) record the reference model's files, durations, SHA-256 checksums and triggers. The installer keeps separate default track names to avoid overwriting existing tracks.
@@ -35,6 +42,26 @@ model (see [docs/SPECIAL_FUNCTIONS.md](docs/SPECIAL_FUNCTIONS.md)).
 
 Every slot has an original example sound in [`examples/`](examples/), and
 `examples/LICENSE.md` explains how they were made.
+
+## Flight Deck telemetry screen
+
+| Disarmed | Armed | Turtle | Telemetry lost |
+|---|---|---|---|
+| ![](docs/previews/disarmed.gif) | ![](docs/previews/armed.gif) | ![](docs/previews/turtle.gif) | ![](docs/previews/telemetry-lost.gif) |
+
+`lua/SCRIPTS/TELEMETRY/cinema.lua` is a read-only telemetry screen for EdgeTX 2.12
+(tested on 2.12.6, RadioMaster Pocket). It shows the model name, TX voltage,
+aircraft battery, link quality and Timer 1. Every value comes from live data; if
+there's no real value it shows `--`. Arm state comes from logical switch **L1**,
+and turtle mode from **CH7 / SC**.
+
+```bash
+./install.sh install-script      # back up, copy to /SCRIPTS/TELEMETRY/cinema.lua, verify
+```
+
+Then on the radio: **MDL → DISPLAY → Screen 1 → Script → cinema**, and press **TELE**.
+Full guide, safety notes and simulator test results:
+**[docs/FLIGHT_DECK.md](docs/FLIGHT_DECK.md)**.
 
 ## Requirements
 
@@ -122,9 +149,13 @@ overrides).
 ## Safety guarantees
 
 * **Models and radio settings are never written.** The tool only writes `.wav`
-  files inside `SOUNDS/<lang>/`. Path containment, symlink and protected-folder
+  files inside `SOUNDS/<lang>/`, plus exactly `SCRIPTS/TELEMETRY/cinema.lua` for
+  `install-script`. Path containment, symlink, allowlist and protected-folder
   checks enforce this (`MODELS/`, `RADIO/`, `FIRMWARE/`, `SCRIPTS/`, `BACKUP/`).
-  Model setup is printed for you to apply yourself.
+  Model setup is printed for you to apply yourself. `install-script` also saves a
+  read-only copy of your model and radio settings before you change the model.
+* **The Flight Deck script is read-only.** It calls no setters and plays no
+  audio. The installer refuses any script that uses a write-capable API.
 * **Flight controls are never changed.** No mixes, outputs, logical switches or
   Special Functions are created for you.
 * **EdgeTX safety checks are preserved.** Throttle and switch warnings stay
@@ -147,12 +178,16 @@ overrides).
 | `backups` | list install backups |
 | `rollback [ID]` | undo an install (`--force` to override changed-file protection) |
 | `sf-guide` | print logical switch / Special Function setup |
+| `install-script` | install the Flight Deck telemetry screen (`--dry-run`, `--sd`, `--yes`) |
 
 ## Development
 
 ```bash
 python3 -m unittest discover -s tests -v   # runs against a temporary mock SD card
+lua tests/lua/test_cinema.lua              # Flight Deck logic tests (Lua 5.3+)
 python3 tools/make_examples.py             # regenerate examples (deterministic)
+tools/edgetx-sim/run.sh .sim-out           # Flight Deck in the real EdgeTX 2.12.6 simulator core
+python3 tools/make_previews.py .sim-out    # rebuild docs/previews (needs Pillow)
 ```
 
 CI runs the tests on every push.
