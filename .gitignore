@@ -1,0 +1,27 @@
+# Personal clips are never committed
+my-sounds/*
+!my-sounds/README.md
+
+# Raw source audio and personal radio data
+*.mp3
+*.m4a
+*.ogg
+*.flac
+*.aac
+*.opus
+*.webm
+*.yml
+!.github/workflows/*.yml
+MODELS/
+RADIO/
+BACKUP/
+backups/
+
+# Python / editor
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
+*.swp
+.DS_Store

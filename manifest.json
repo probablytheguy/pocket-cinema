@@ -1,0 +1,141 @@
+{
+  "name": "pocket-cinema",
+  "version": "1.0.0",
+  "format": {
+    "sample_rate": 16000,
+    "bits_per_sample": 16,
+    "channels": 1,
+    "encoding": "PCM (WAVE_FORMAT_PCM)"
+  },
+  "slots": [
+    {
+      "id": "startup",
+      "label": "Startup",
+      "kind": "system",
+      "target": "SYSTEM/hello.wav",
+      "trigger": "Played by EdgeTX when the radio powers on (unless the startup sound is disabled in Radio Setup).",
+      "max_seconds": 6,
+      "warning": false,
+      "reference": {
+        "speaker": "Arnold Schwarzenegger",
+        "quote": "Hello, cutie pie.",
+        "source": "Arnold Schwarzenegger film line (supply your own clip)"
+      }
+    },
+    {
+      "id": "shutdown",
+      "label": "Shutdown",
+      "kind": "system",
+      "target": "SYSTEM/bye.wav",
+      "trigger": "Played by EdgeTX when the radio powers off.",
+      "max_seconds": 5,
+      "warning": false,
+      "reference": {
+        "speaker": "The Terminator (T-800)",
+        "quote": "Hasta la vista, baby.",
+        "source": "Terminator 2: Judgment Day (1991)"
+      }
+    },
+    {
+      "id": "throttle_warning",
+      "label": "Throttle warning",
+      "kind": "system",
+      "target": "SYSTEM/thralert.wav",
+      "trigger": "Played by EdgeTX when the throttle is not at idle at power-on / model load. The warning screen itself is unchanged.",
+      "max_seconds": 5,
+      "warning": true,
+      "reference": {
+        "speaker": "Dr. Emmett \"Doc\" Brown",
+        "quote": "(any short Doc Brown exclamation)",
+        "source": "Back to the Future (1985)"
+      }
+    },
+    {
+      "id": "switch_warning",
+      "label": "Switch warning",
+      "kind": "system",
+      "target": "SYSTEM/swalert.wav",
+      "trigger": "Played by EdgeTX when switches are not in their preset positions at power-on / model load. The warning screen itself is unchanged.",
+      "max_seconds": 5,
+      "warning": true,
+      "reference": {
+        "speaker": "Regina George",
+        "quote": "Boo, you whore.",
+        "source": "Mean Girls (2004)"
+      }
+    },
+    {
+      "id": "armed",
+      "label": "Armed",
+      "kind": "track",
+      "target": "pcarm.wav",
+      "track": "pcarm",
+      "trigger": "Model Special Function: Play Track 'pcarm' on the arm logical switch, repeat '!1x'.",
+      "max_seconds": 4,
+      "warning": false,
+      "reference": {
+        "speaker": "Regina George",
+        "quote": "Get in, loser.",
+        "source": "Mean Girls (2004)"
+      }
+    },
+    {
+      "id": "disarmed",
+      "label": "Disarmed",
+      "kind": "track",
+      "target": "pcdisa.wav",
+      "track": "pcdisa",
+      "trigger": "Model Special Function: Play Track 'pcdisa' on the inverted arm logical switch (!L1), repeat '!1x'.",
+      "max_seconds": 4,
+      "warning": false,
+      "reference": {
+        "speaker": "Johnny 5",
+        "quote": "No disassemble!",
+        "source": "Short Circuit (1986)"
+      }
+    },
+    {
+      "id": "telemetry_lost",
+      "label": "Telemetry lost",
+      "kind": "system",
+      "target": "SYSTEM/telemko.wav",
+      "trigger": "Played by EdgeTX when telemetry from the receiver is lost.",
+      "max_seconds": 4,
+      "warning": true,
+      "reference": {
+        "speaker": "Johnny 5",
+        "quote": "Need input!",
+        "source": "Short Circuit (1986)"
+      }
+    },
+    {
+      "id": "telemetry_recovered",
+      "label": "Telemetry recovered",
+      "kind": "system",
+      "target": "SYSTEM/telemok.wav",
+      "trigger": "Played by EdgeTX when telemetry from the receiver comes back.",
+      "max_seconds": 4,
+      "warning": false,
+      "reference": {
+        "speaker": "Johnny 5",
+        "quote": "Johnny Five is alive!",
+        "source": "Short Circuit film series (1986/1988)"
+      }
+    },
+    {
+      "id": "turtle",
+      "label": "Turtle mode",
+      "kind": "track",
+      "target": "pcturt.wav",
+      "track": "pcturt",
+      "trigger": "Model Special Function: Play Track 'pcturt' on the turtle-mode switch position, repeat '!1x'.",
+      "max_seconds": 8,
+      "warning": false,
+      "reference": {
+        "speaker": "Helicopter ground-proximity warning system",
+        "quote": "Terrain, terrain. Pull up.",
+        "source": "Generic aviation GPWS-style callout (record or synthesize your own)"
+      }
+    }
+  ]
+}
