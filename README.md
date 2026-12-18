@@ -34,7 +34,7 @@ Every slot has an original example sound in [`examples/`](examples/), and
 
 ## Requirements
 
-* Linux (macOS works too), Python 3.9+
+* Linux (macOS works too), Python 3.10+
 * `ffmpeg`, only for converting/importing clips
 * An EdgeTX SD card mounted on your computer (radio in USB *Storage* mode, or
   the card in a reader)
