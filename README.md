@@ -11,6 +11,14 @@ one command.
 > that lists which line goes where, tools to import **your own** clips, and a set
 > of original synthesized example sounds (CC0) so everything works out of the box.
 
+## Pocket Duo
+
+[Startup and shutdown animations with a magenta LED](firmware/duo/) are an optional firmware project for the RadioMaster Pocket on EdgeTX 2.12.6. The sound installer leaves firmware untouched.
+
+| Hello · startup | Peace · shutdown |
+| --- | --- |
+| ![Goggles lift and wink](firmware/duo/Pocket-Hello.gif) | ![Peace sign and wink](firmware/duo/Pocket-Peace.gif) |
+
 ## Sound inventory
 
 The `installed` entries in [manifest.json](manifest.json) record the reference model's files, durations, SHA-256 checksums and triggers. The installer keeps separate default track names to avoid overwriting existing tracks.
@@ -159,7 +167,8 @@ CI runs the tests on every push.
 
 ## Licence
 
-* Code: [MIT](LICENSE)
+* Sound installer and tools — [MIT](LICENSE)
+* EdgeTX firmware patch — [GPLv2](firmware/duo/COPYING)
 * Example sounds in `examples/`: [CC0 1.0](examples/LICENSE.md) (original, synthesized)
 * Film titles and quotes in the manifest are references only. All rights to the
   films and their audio belong to their owners. Only install audio you have the

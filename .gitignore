@@ -25,3 +25,10 @@ __pycache__/
 .vscode/
 *.swp
 .DS_Store
+
+# Local firmware builds and generated graphics data
+*.bin
+*.elf
+*.uf2
+*.hex
+/firmware/duo/pocket_duo.inc

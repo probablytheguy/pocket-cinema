@@ -1,0 +1,169 @@
+diff --git a/radio/src/boards/generic_stm32/led_driver.cpp b/radio/src/boards/generic_stm32/led_driver.cpp
+index d2596ef..c84ae35 100644
+--- a/radio/src/boards/generic_stm32/led_driver.cpp
++++ b/radio/src/boards/generic_stm32/led_driver.cpp
+@@ -126,6 +126,15 @@ __weak void ledRed()
+ #endif
+ }
+
++#if defined(RADIO_POCKET) && !defined(SIMU)
++void ledMagenta()
++{
++  ledOff();
++  GPIO_LED_GPIO_ON(LED_RED_GPIO);
++  GPIO_LED_GPIO_ON(LED_BLUE_GPIO);
++}
++#endif
++
+ __weak void ledGreen()
+ {
+   ledOff();
+diff --git a/radio/src/edgetx.h b/radio/src/edgetx.h
+index b20a372..5c622fc 100644
+--- a/radio/src/edgetx.h
++++ b/radio/src/edgetx.h
+@@ -578,7 +578,11 @@ constexpr uint8_t OPENTX_START_NO_CHECKS = 0x04;
+   #define LED_ERROR_BEGIN()            ledRed()
+   // Green "ready to use" if available, unless overridden by user or mfg preference
+ #if !defined(POWER_LED_BLUE) && (defined(LED_GREEN_GPIO) || defined(LED_STRIP_GPIO))
+-  #define LED_ERROR_END() ledGreen()
++  #if defined(RADIO_POCKET) && !defined(SIMU)
++    #define LED_ERROR_END() ledMagenta()
++  #else
++    #define LED_ERROR_END() ledGreen()
++  #endif
+   #define LED_BIND() ledBlue()
+ #else
+ // Either green is not an option, or blue is preferred "ready to use" color
+diff --git a/radio/src/targets/taranis/board.h b/radio/src/targets/taranis/board.h
+index 39d5db4..e480a49 100644
+--- a/radio/src/targets/taranis/board.h
++++ b/radio/src/targets/taranis/board.h
+@@ -251,6 +251,9 @@ void ledOff();
+ void ledRed();
+ void ledGreen();
+ void ledBlue();
++#if defined(RADIO_POCKET) && !defined(SIMU)
++void ledMagenta();
++#endif
+
+ // LCD driver
+ #if defined(PCBX9D) || defined(PCBX9DP) || defined(PCBX9E)
+diff --git a/radio/src/gui/128x64/startup_shutdown.cpp b/radio/src/gui/128x64/startup_shutdown.cpp
+index a1f11e2..6c8506a 100644
+--- a/radio/src/gui/128x64/startup_shutdown.cpp
++++ b/radio/src/gui/128x64/startup_shutdown.cpp
+@@ -23,14 +23,38 @@
+ #include "hal/rgbleds.h"
+ #include "boards/generic_stm32/rgb_leds.h"
+
++#if !defined(RADIO_POCKET)
++#error "Pocket Duo requires the RadioMaster Pocket target"
++#endif
++#include "pocket_duo.inc"
++static_assert(LCD_W == 128 && LCD_H == 64, "Pocket display required");
+
+-#define SLEEP_BITMAP_WIDTH             42
+-#define SLEEP_BITMAP_HEIGHT            47
+-
+-const unsigned char bmp_sleep[]  = {
+-#include "sleep.lbm"
+-};
+-
++// Each 128-byte page is encoded separately. Bit 7 indicates a repeated byte.
++static void drawDuo(unsigned frame)
++{
++  if (frame >= 24) return;
++  const uint8_t *src = duoData + duoOffsets[frame];
++  const uint8_t *end = duoData + (frame == 23 ? sizeof(duoData) : duoOffsets[frame+1]);
++  uint8_t page[130] = {128, 8};
++  for (unsigned y = 0; y < 64; y += 8) {
++    unsigned pos = 2;
++    while (pos < sizeof(page)) {
++      if (src >= end) return;
++      const unsigned tag = *src++;
++      unsigned n = (tag & 127u) + 1;
++      if (pos + n > sizeof(page)) return;
++      if (tag & 128u) {
++        if (src >= end) return;
++        const uint8_t value = *src++;
++        while (n--) page[pos++] = value;
++      } else {
++        if (end - src < static_cast<int>(n)) return;
++        while (n--) page[pos++] = *src++;
++      }
++    }
++    lcdDraw1bitBitmap(0, y, page, 0);
++  }
++}
+ #if defined(RADIO_FAMILY_T20)
+ constexpr uint8_t steps = NUM_FUNCTIONS_SWITCHES/2;
+ #elif defined(RADIO_GX12)
+@@ -39,12 +63,12 @@ constexpr uint8_t steps = NUM_FUNCTIONS_SWITCHES - 2; //Exclude SA and SD
+ constexpr uint8_t steps = NUM_FUNCTIONS_SWITCHES;
+ #endif
+
++
+ void drawStartupAnimation(uint32_t duration, uint32_t totalDuration)
+ {
+   if (totalDuration == 0)
+     return;
+
+-  uint8_t index = limit<uint8_t>(0, duration / (totalDuration / 5), 4);
+
+   lcdRefreshWait();
+   lcdClear();
+@@ -69,11 +93,9 @@ void drawStartupAnimation(uint32_t duration, uint32_t totalDuration)
+   }
+ #endif
+
+-  for (uint8_t i = 0; i < 4; i++) {
+-    if (index > i) {
+-      lcdDrawFilledRect(LCD_W / 2 - 18 + 10 * i, LCD_H / 2 - 3, 6, 6, SOLID, 0);
+-    }
+-  }
++  const uint8_t frame = duration >= totalDuration ? 11 :
++      limit<uint32_t>(0, (duration * 15u) / totalDuration, 11);
++  drawDuo(frame);
+
+   lcdRefresh();
+   lcdRefreshWait();
+@@ -85,7 +107,7 @@ void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
+   if (totalDuration == 0)
+     return;
+
+-  uint8_t index = limit<uint8_t>(0, duration / (totalDuration / 5), 4);
++  uint8_t index = (duration >= totalDuration) ? 4 : (duration * 5u / totalDuration);
+
+   lcdRefreshWait();
+   lcdClear();
+@@ -118,6 +140,11 @@ void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
+   }
+ #endif
+
++  if (!message || !*message) {
++    const uint8_t frame = duration >= totalDuration ? 11 :
++        limit<uint32_t>(0, (duration * 15u) / totalDuration, 11);
++    drawDuo(12 + frame);
++  } else {
+   for (uint8_t i = 0; i < 4; i++) {
+     if (4 - index > i) {
+       lcdDrawFilledRect(LCD_W / 2 - 18 + 10 * i, LCD_H / 2 - 3, 6, 6, SOLID, 0);
+@@ -126,6 +153,7 @@ void drawShutdownAnimation(uint32_t duration, uint32_t totalDuration,
+   if (message) {
+     lcdDrawText((LCD_W - getTextWidth(message)) / 2, LCD_H-2*FH, message);
+   }
++  }
+
+   lcdRefresh();
+   lcdRefreshWait();
+@@ -136,8 +164,7 @@ void drawSleepBitmap()
+   lcdRefreshWait();
+   lcdClear();
+
+-  lcdDraw1bitBitmap((LCD_W - SLEEP_BITMAP_WIDTH) / 2,
+-                    (LCD_H - SLEEP_BITMAP_HEIGHT) / 2, bmp_sleep, 0);
++  drawDuo(23);
+
+   lcdRefresh();
+   lcdRefreshWait();
